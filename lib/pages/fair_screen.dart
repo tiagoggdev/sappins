@@ -19,95 +19,315 @@ class FairScreen extends StatefulWidget {
 
 class _FairScreenState extends State<FairScreen> {
   late List<Pin> _productos;
-  Pin? _productoSeleccionado;
+  Map<Pin, int> carrito = {}; // Cambia a Map<Pin, int>
   double gananciaTotal = 0.0;
+  double descuento = 0.0; // porcentaje (ej: 0.1 para 10%)
 
   @override
   void initState() {
     super.initState();
     _productos = widget.productos;
-    if (_productos.isNotEmpty) _productoSeleccionado = _productos.first;
   }
 
-  void _venderProducto() {
-    if (_productoSeleccionado == null) return;
+  void agregarAlCarrito(Pin pin) {
     setState(() {
-      if (_productoSeleccionado!.stock > 0) {
-        _productoSeleccionado!.stock--;
-        _productoSeleccionado!.sold++;
-        gananciaTotal += _productoSeleccionado!.price;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Vendiste ${_productoSeleccionado!.pin} por \$${_productoSeleccionado!.price.toStringAsFixed(2)}',
-            ),
-          ),
-        );
+      final cantidadActual = carrito[pin] ?? 0;
+      if (cantidadActual < pin.stock) {
+        carrito[pin] = cantidadActual + 1;
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${_productoSeleccionado!.pin} está agotado')),
-        );
+        mostrarSnackBar(context, 'No hay suficiente stock para agregar más de este pin', icon: Icons.error, color: Colors.red);
       }
     });
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return AppScaffold(
-      title: 'Selecciona y Vende',
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: 24),
-            Expanded(
-              child: FairSetViewWidget(
-                productos: _productos,
-                onVender: (pin) {
-                  setState(() {
-                    _productoSeleccionado = pin;
-                  });
-                  _venderProducto();
-                },
+  void quitarDelCarrito(Pin pin) {
+    setState(() {
+      final cantidadActual = carrito[pin] ?? 0;
+      if (cantidadActual > 1) {
+        carrito[pin] = cantidadActual - 1;
+      } else {
+        carrito.remove(pin);
+      }
+    });
+  }
+
+  double get totalCarrito {
+    return carrito.entries.fold(0.0, (sum, entry) => sum + entry.key.price * entry.value);
+  }
+
+  double get totalConDescuento {
+    return totalCarrito * (1 - descuento);
+  }
+
+  void setDescuento(double value) {
+    setState(() {
+      descuento = value;
+    });
+  }
+
+  void venderCarrito() {
+    setState(() {
+      carrito.forEach((pin, cantidad) {
+        if (pin.stock >= cantidad) {
+          pin.stock -= cantidad;
+          pin.sold += cantidad;
+        }
+      });
+      gananciaTotal += totalConDescuento;
+      carrito.clear();
+      descuento = 0.0;
+    });
+    mostrarSnackBar(context, 'Venta realizada', icon: Icons.check_circle, color: Colors.green);
+  }
+
+  void mostrarCarrito(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true, // Permite que el modal use más espacio
+      builder: (context) {
+        double customDiscount = 0.0;
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 16.0,
+                right: 16.0,
+                top: 16.0,
+                bottom: MediaQuery.of(context).viewInsets.bottom + 16.0,
               ),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              onPressed: () async {
-                await generarExcelInventario(_productos, gananciaTotal, widget.summary);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Reporte guardado en Descargas')),
-                );
-              },
-              icon: const Icon(Icons.file_download),
-              label: const Padding(
-                padding: EdgeInsets.symmetric(vertical: 14.0), child: Text('Finalizar Feria', style: TextStyle(fontSize: 16)),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: theme.colorScheme.secondary,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-              ),
-            ),
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: SizedBox(
+                height: MediaQuery.of(context).size.height * 0.6, // Altura adaptable
+                child: Column(
                   children: [
-                    Text('Ganancias Totales', style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold)),
-                    Text('\$${gananciaTotal.toStringAsFixed(2)}', style: theme.textTheme.bodyLarge?.copyWith(
-                      color: theme.colorScheme.primary, fontWeight: FontWeight.bold)),
+                    Text('Carrito de compras', style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 12),
+                    Expanded(
+                      child: carrito.isEmpty
+                          ? const Center(child: Text('El carrito está vacío'))
+                          : ListView.builder(
+                              itemCount: carrito.length,
+                              itemBuilder: (context, idx) {
+                                final pin = carrito.keys.elementAt(idx);
+                                final cantidad = carrito[pin]!;
+                                return ListTile(
+                                  title: Text(pin.pin),
+                                  subtitle: Text('\$${pin.price} x $cantidad'),
+                                  trailing: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      IconButton(
+                                        icon: const Icon(Icons.remove_circle, color: Colors.red),
+                                        onPressed: () {
+                                          quitarDelCarrito(pin);
+                                          setModalState(() {});
+                                        },
+                                      ),
+                                      Text('$cantidad'),
+                                      IconButton(
+                                        icon: const Icon(Icons.add_circle, color: Colors.green),
+                                        onPressed: () {
+                                          final cantidadActual = carrito[pin] ?? 0;
+                                          if (cantidadActual < pin.stock) {
+                                            agregarAlCarrito(pin);
+                                            setModalState(() {});
+                                          } else {
+                                            mostrarSnackBar(context, 'No hay suficiente stock para agregar más de este pin', icon: Icons.error, color: Colors.red);
+                                          }
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
+                    ),
+                    if (carrito.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text('Descuento:', style: Theme.of(context).textTheme.bodyMedium),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          for (var percent in [0.1, 0.2, 0.3, 0.6])
+                            ChoiceChip(
+                              label: Text('${(percent * 100).toInt()}%'),
+                              selected: descuento == percent,
+                              onSelected: (_) {
+                                setModalState(() {
+                                  setDescuento(percent);
+                                });
+                              },
+                            ),
+                          ChoiceChip(
+                            label: const Text('Personalizado'),
+                            selected: descuento != 0.1 && descuento != 0.2 && descuento != 0.3 && descuento != 0.6 && descuento > 0,
+                            onSelected: (_) {
+                              setModalState(() {
+                                setDescuento(customDiscount);
+                              });
+                            },
+                          ),
+                        ],
+                      ),
+                      if (descuento != 0.1 && descuento != 0.2 && descuento != 0.3 && descuento != 0.6)
+                        Row(
+                          children: [
+                            const Text('Porcentaje:'),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextField(
+                                keyboardType: TextInputType.number,
+                                decoration: const InputDecoration(
+                                  hintText: 'Ej: 15 para 15%',
+                                ),
+                                onChanged: (value) {
+                                  final val = double.tryParse(value);
+                                  if (val != null && val >= 0 && val <= 100) {
+                                    setModalState(() {
+                                      customDiscount = val / 100;
+                                      setDescuento(customDiscount);
+                                    });
+                                  }
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Total: \$${totalCarrito.toStringAsFixed(2)}',
+                        style: Theme.of(context).textTheme.bodyLarge,
+                      ),
+                      Text(
+                        'Total con descuento: \$${totalConDescuento.toStringAsFixed(2)}',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.green),
+                      ),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            venderCarrito();
+                            Navigator.pop(context);
+                          },
+                          icon: const Icon(Icons.check),
+                          label: const Text('Vender todo'),
+                        ),
+                      ),
+                    ],
                   ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void mostrarSnackBar(BuildContext context, String mensaje, {IconData? icon, Color? color}) {
+    final theme = Theme.of(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            if (icon != null)
+              Icon(icon, color: color ?? theme.colorScheme.primary, size: 24),
+            if (icon != null)
+              const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                mensaje,
+                style: TextStyle(
+                  color: color ?? theme.colorScheme.primary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 16,
                 ),
               ),
             ),
           ],
         ),
+        backgroundColor: Colors.white.withOpacity(0.95),
+        behavior: SnackBarBehavior.floating,
+        elevation: 10,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: (color ?? theme.colorScheme.primary).withOpacity(0.18),
+            width: 1.2,
+          ),
+        ),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return AppScaffold(
+      title: 'Selecciona y Vende',
+      body: Stack(
+        children: [
+          // Fondo degradado suave
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  theme.colorScheme.primary.withOpacity(0.12),
+                  theme.colorScheme.secondary.withOpacity(0.10),
+                  Colors.white,
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+          ),
+          Column(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: FairSetViewWidget(
+                    productos: _productos,
+                    carritoCount: carrito.values.fold(0, (a, b) => a + b),
+                    onAgregarAlCarrito: agregarAlCarrito,
+                    onMostrarCarrito: () => mostrarCarrito(context)
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () async {
+                      await generarExcelInventario(_productos, gananciaTotal, widget.summary);
+                      mostrarSnackBar(context, 'Reporte de feria generado', icon: Icons.file_download, color: Colors.green);
+                    },
+                    icon: const Icon(Icons.file_download, size: 28),
+                    label: const Text('Finalizar feria y exportar reporte'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: theme.colorScheme.primary,
+                      elevation: 12,
+                      shadowColor: theme.colorScheme.primary.withOpacity(0.18),
+                      padding: const EdgeInsets.symmetric(vertical: 18),
+                      textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      side: BorderSide(
+                        color: theme.colorScheme.primary.withOpacity(0.18),
+                        width: 1.2,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

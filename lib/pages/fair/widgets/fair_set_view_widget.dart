@@ -3,12 +3,16 @@ import 'package:pines_inventory/models/pin.dart';
 
 class FairSetViewWidget extends StatefulWidget {
   final List<Pin> productos;
-  final void Function(Pin) onVender;
+  final int carritoCount;
+  final void Function(Pin) onAgregarAlCarrito;
+  final VoidCallback onMostrarCarrito;
 
   const FairSetViewWidget({
     Key? key,
     required this.productos,
-    required this.onVender,
+    required this.carritoCount,
+    required this.onAgregarAlCarrito,
+    required this.onMostrarCarrito,
   }) : super(key: key);
 
   @override
@@ -17,23 +21,68 @@ class FairSetViewWidget extends StatefulWidget {
 
 class _FairSetViewWidgetState extends State<FairSetViewWidget> {
   late List<String> categorias;
-  String categoriaSeleccionada = 'Todos';
+  String? categoriaSeleccionada;
+
+  static const Map<String, String> categoryImages = {
+    'Calaverita': 'assets/sets/calaverita.png',
+    'Sapitos': 'assets/sets/sapitos.png',
+    'Patitos': 'assets/sets/patitos.png',
+    'Pareja': 'assets/sets/pareja.png',
+    'Kirbys': 'assets/sets/kirbys.png',
+    'Hunter X Hunter': 'assets/sets/Hunter X Hunter.png',
+    'Demon Slayer': 'assets/sets/Demon Slayer.png',
+    'Noche': 'assets/sets/noche.png',
+    'Jujutsu Kaisen': 'assets/sets/Jujutsu Kaisen.png',
+    'Cadena': 'assets/sets/cadena.png',
+    'Gatitos morado': 'assets/sets/gatitos-morados.png',
+    'Chainsaw men': 'assets/sets/chainsaw-men.png',
+    'Pintura': 'assets/sets/pintura.png',
+    'Evangelion': 'assets/sets/Evangelion.png',
+    'One Piece': 'assets/sets/one-piece.png',
+    'Rick y Morty': 'assets/sets/Rick y Morty.png',
+    'jiji': 'assets/sets/jiji.png',
+    'Berser': 'assets/sets/berser.png',
+    'Super Heroes': 'assets/sets/Super Heroes.png',
+    'Pokemon': 'assets/sets/Pokemon.png',
+    'Pokeletos': 'assets/sets/pokeletos.png',
+    'Avatar': 'assets/sets/Avatar.png',
+    'HP': 'assets/sets/HP.png',
+    'Crash': 'assets/sets/Crash.png',
+    'Invasor Zym': 'assets/sets/Invasor Zym.png',
+    'Salud': 'assets/sets/Salud.png',
+    'Simpson': 'assets/sets/Simpson.png',
+    'Coraline': 'assets/sets/Coraline.png',
+    'Natanael': 'assets/sets/Natanael.png',
+    'Disney': 'assets/sets/Disney.png',
+    'Alicia': 'assets/sets/Alicia.png',
+    'Stich': 'assets/sets/Stich.png',
+    'Snoopy': 'assets/sets/Snoopy.png',
+    'Planeta': 'assets/sets/Planeta.png',
+    'Movibles': 'assets/sets/Movibles.png',
+    'Sanrio': 'assets/sets/sanrio.png',
+    'Minecraft': 'assets/sets/Minecraft.png',
+    'Weed': 'assets/sets/Weed.png',
+    'Ghilbi': 'assets/sets/Ghilbi.png',
+    'jojos': 'assets/sets/jojos.png',
+    'Sailor Moon': 'assets/sets/Sailor Moon.png',
+    'Bandas': 'assets/sets/Bandas.png',
+    'Gato': 'assets/sets/Gato.png',
+  };
 
   @override
   void initState() {
     super.initState();
-    categorias = ['Todos', ...{
-      for (var pin in widget.productos) pin.setName
-    }];
+    categorias = [
+      ...{for (var pin in widget.productos) pin.setName}
+    ];
   }
 
   List<Pin> get productosFiltrados {
-    if (categoriaSeleccionada == 'Todos') return widget.productos;
+    if (categoriaSeleccionada == null) return [];
     return widget.productos.where((p) => p.setName == categoriaSeleccionada).toList();
   }
 
   IconData iconoPorCategoria(String setName) {
-    // Puedes personalizar los iconos por set/categoría
     switch (setName.toLowerCase()) {
       case 'animales':
         return Icons.pets;
@@ -42,7 +91,7 @@ class _FairSetViewWidgetState extends State<FairSetViewWidget> {
       case 'series':
         return Icons.tv;
       default:
-        return Icons.star;
+        return Icons.category;
     }
   }
 
@@ -50,96 +99,189 @@ class _FairSetViewWidgetState extends State<FairSetViewWidget> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Scroll horizontal de categorías
-        SizedBox(
-          height: 48,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: categorias.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
-            itemBuilder: (context, i) {
-              final cat = categorias[i];
-              final selected = cat == categoriaSeleccionada;
-              return ChoiceChip(
-                label: Text(cat),
-                selected: selected,
-                onSelected: (_) {
-                  setState(() => categoriaSeleccionada = cat);
-                },
-                selectedColor: theme.colorScheme.primary,
-                labelStyle: TextStyle(
-                  color: selected ? Colors.white : theme.colorScheme.primary,
-                  fontWeight: FontWeight.bold,
+    Widget carritoIcono = Positioned(
+      top: 12,
+      right: 12,
+      child: GestureDetector(
+        onTap: widget.onMostrarCarrito,
+        child: Stack(
+          alignment: Alignment.topRight,
+          children: [
+            const Icon(Icons.shopping_cart, size: 32, color: Colors.deepPurple),
+            if (widget.carritoCount > 0)
+              CircleAvatar(
+                radius: 10,
+                backgroundColor: Colors.red,
+                child: Text(
+                  widget.carritoCount.toString(),
+                  style: const TextStyle(fontSize: 12, color: Colors.white),
                 ),
-                backgroundColor: theme.colorScheme.surface,
-              );
-            },
-          ),
+              ),
+          ],
         ),
-        const SizedBox(height: 16),
-        // Grid de pines filtrados
-        Expanded(
-          child: GridView.builder(
+      ),
+    );
+
+    if (categoriaSeleccionada == null) {
+      // Vista de categorías
+      return Stack(
+        children: [
+          GridView.builder(
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
-              childAspectRatio: 0.95,
-              crossAxisSpacing: 16,
-              mainAxisSpacing: 16,
+              childAspectRatio: 1.6,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
             ),
-            itemCount: productosFiltrados.length,
+            itemCount: categorias.length,
             itemBuilder: (context, i) {
-              final pin = productosFiltrados[i];
-              return Card(
-                elevation: 3,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                child: Padding(
-                  padding: const EdgeInsets.all(12.0),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Icon(
-                        iconoPorCategoria(pin.setName),
-                        size: 40,
-                        color: theme.colorScheme.primary,
-                      ),
-                      Text(
-                        pin.pin,
-                        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        '\$${pin.price.toStringAsFixed(0)}',
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          color: theme.colorScheme.secondary,
-                          fontWeight: FontWeight.bold,
+              final cat = categorias[i];
+              final imagePath = categoryImages[cat];
+              return InkWell(
+                onTap: () => setState(() => categoriaSeleccionada = cat),
+                borderRadius: BorderRadius.circular(16),
+                child: Card(
+                  elevation: 2,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10.0, horizontal: 8.0),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (imagePath != null)
+                          Image.asset(
+                            imagePath,
+                            height: 40,
+                            fit: BoxFit.contain,
+                          )
+                        else
+                          Icon(
+                            iconoPorCategoria(cat),
+                            size: 32,
+                            color: theme.colorScheme.primary,
+                          ),
+                        const SizedBox(height: 8),
+                        Text(
+                          cat,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
+                          textAlign: TextAlign.center,
                         ),
-                      ),
-                      Text(
-                        'Stock: ${pin.stock}',
-                        style: theme.textTheme.bodySmall,
-                      ),
-                      ElevatedButton(
-                        onPressed: pin.stock > 0 ? () => widget.onVender(pin) : null,
-                        style: ElevatedButton.styleFrom(
-                          shape: const CircleBorder(),
-                          backgroundColor: theme.colorScheme.primary,
-                          padding: const EdgeInsets.all(8),
-                        ),
-                        child: const Icon(Icons.add, color: Colors.white),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               );
             },
           ),
-        ),
-      ],
-    );
+          carritoIcono,
+        ],
+      );
+    } else {
+      // Vista de pines filtrados
+      return Stack(
+        children: [
+          Column(
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: () => setState(() => categoriaSeleccionada = null),
+                    tooltip: 'Volver a categorías',
+                  ),
+                  Text(
+                    categoriaSeleccionada!,
+                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: GridView.builder(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    childAspectRatio: 1.3,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                  ),
+                  itemCount: productosFiltrados.length,
+                  itemBuilder: (context, i) {
+                    final pin = productosFiltrados[i];
+                    return Card(
+                      elevation: 6,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                      color: Colors.white,
+                      shadowColor: theme.colorScheme.primary.withOpacity(0.10),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Nombre del pin
+                            Text(
+                              pin.pin,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 6),
+                            // Precio y stock
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  '\$${pin.price.toStringAsFixed(0)}',
+                                  style: theme.textTheme.bodyLarge?.copyWith(
+                                    color: theme.colorScheme.primary,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey.shade200,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    'Stock: ${pin.stock}',
+                                    style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const Spacer(),
+                            // Botón agregar al carrito
+                            Align(
+                              alignment: Alignment.bottomRight,
+                              child: ElevatedButton(
+                                onPressed: pin.stock > 0 ? () => widget.onAgregarAlCarrito(pin) : null,
+                                style: ElevatedButton.styleFrom(
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  backgroundColor: theme.colorScheme.primary,
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                ),
+                                child: const Icon(Icons.add_shopping_cart, color: Colors.white, size: 20),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+          carritoIcono,
+        ],
+      );
+    }
   }
 }

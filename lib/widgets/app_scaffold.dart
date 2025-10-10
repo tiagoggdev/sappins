@@ -12,14 +12,14 @@ class AppScaffold extends StatelessWidget {
   final FloatingActionButtonLocation? floatingActionButtonLocation;
 
   const AppScaffold({
-    Key? key,
+    super.key,
     required this.body,
     this.title = '',
     this.showAppBar = true,
     this.actions,
     this.floatingActionButton,
     this.floatingActionButtonLocation,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -36,11 +36,11 @@ class AppScaffold extends StatelessWidget {
               title: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  if (canGoBack)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 4.0),
-                      child: BackButton(color: Colors.white),
-                    ),
+                  // if (canGoBack)
+                  //   Padding(
+                  //     padding: const EdgeInsets.only(right: 4.0),
+                  //     child: BackButton(color: Colors.white),
+                  //   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
                     child: Image.asset(AppImages.logo, height: 32),
