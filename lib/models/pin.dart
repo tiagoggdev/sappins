@@ -6,6 +6,7 @@ class Pin {
   int received;
   int sold;
   double price;
+  Map<double, int> soldByDiscount = {}; // Ejemplo: {0.1: 2, 0.3: 1}
 
   Pin({
     required this.reference,

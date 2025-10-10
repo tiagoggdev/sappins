@@ -66,19 +66,22 @@ class _FairScreenState extends State<FairScreen> {
   }
 
   void venderCarrito() {
-    setState(() {
-      carrito.forEach((pin, cantidad) {
-        if (pin.stock >= cantidad) {
-          pin.stock -= cantidad;
-          pin.sold += cantidad;
-        }
-      });
-      gananciaTotal += totalConDescuento;
-      carrito.clear();
-      descuento = 0.0;
+  setState(() {
+    carrito.forEach((pin, cantidad) {
+      if (pin.stock >= cantidad) {
+        pin.stock -= cantidad;
+        pin.sold += cantidad;
+        // Guarda la venta por descuento
+        final descuentoActual = descuento; // El descuento aplicado en esta venta
+        pin.soldByDiscount[descuentoActual] = (pin.soldByDiscount[descuentoActual] ?? 0) + cantidad;
+      }
     });
-    mostrarSnackBar(context, 'Venta realizada', icon: Icons.check_circle, color: Colors.green);
-  }
+    gananciaTotal += totalConDescuento;
+    carrito.clear();
+    descuento = 0.0;
+  });
+  mostrarSnackBar(context, 'Venta realizada', icon: Icons.check_circle, color: Colors.green);
+}
 
   void mostrarCarrito(BuildContext context) {
     showModalBottomSheet(
@@ -147,7 +150,7 @@ class _FairScreenState extends State<FairScreen> {
                       Wrap(
                         spacing: 8,
                         children: [
-                          for (var percent in [0.1, 0.2, 0.3, 0.6])
+                          for (var percent in [0.0, 0.1, 0.2, 0.3, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
                             ChoiceChip(
                               label: Text('${(percent * 100).toInt()}%'),
                               selected: descuento == percent,
@@ -157,41 +160,9 @@ class _FairScreenState extends State<FairScreen> {
                                 });
                               },
                             ),
-                          ChoiceChip(
-                            label: const Text('Personalizado'),
-                            selected: descuento != 0.1 && descuento != 0.2 && descuento != 0.3 && descuento != 0.6 && descuento > 0,
-                            onSelected: (_) {
-                              setModalState(() {
-                                setDescuento(customDiscount);
-                              });
-                            },
-                          ),
+
                         ],
                       ),
-                      if (descuento != 0.1 && descuento != 0.2 && descuento != 0.3 && descuento != 0.6)
-                        Row(
-                          children: [
-                            const Text('Porcentaje:'),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: TextField(
-                                keyboardType: TextInputType.number,
-                                decoration: const InputDecoration(
-                                  hintText: 'Ej: 15 para 15%',
-                                ),
-                                onChanged: (value) {
-                                  final val = double.tryParse(value);
-                                  if (val != null && val >= 0 && val <= 100) {
-                                    setModalState(() {
-                                      customDiscount = val / 100;
-                                      setDescuento(customDiscount);
-                                    });
-                                  }
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
                       const SizedBox(height: 12),
                       Text(
                         'Total: \$${totalCarrito.toStringAsFixed(2)}',
