@@ -5,6 +5,9 @@ import 'package:pines_inventory/models/pin.dart';
 import 'package:pines_inventory/helpers/excel_service.dart';
 import 'package:pines_inventory/pages/fair/widgets/fair_set_view_widget.dart';
 import 'package:pines_inventory/widgets/app_scaffold.dart';
+import 'package:pines_inventory/widgets/cute_frog_message_widget.dart';
+import 'package:pines_inventory/services/motivational_service.dart';
+import 'dart:async';
 
 class FairScreen extends StatefulWidget {
   final List<Pin> productos;
@@ -21,11 +24,57 @@ class _FairScreenState extends State<FairScreen> {
   Map<Pin, int> carrito = {}; // Cambia a Map<Pin, int>
   double gananciaTotal = 0.0;
   double descuento = 0.0; // porcentaje (ej: 0.1 para 10%)
+  
+  // Variables para mensajes motivadores
+  Timer? _motivationalTimer;
+  bool _showMotivationalMessage = false;
+  Map<String, String>? _currentMessage;
 
   @override
   void initState() {
     super.initState();
     _productos = widget.productos;
+    _startMotivationalMessages();
+  }
+
+  @override
+  void dispose() {
+    _motivationalTimer?.cancel();
+    super.dispose();
+  }
+
+  void _startMotivationalMessages() {
+    // Mostrar mensajes motivacionales cada 5 minutos
+    _motivationalTimer = Timer.periodic(const Duration(minutes: 5), (timer) {
+      if (mounted) {
+        _showRandomMessage();
+      }
+    });
+    
+    // Mostrar mensaje inicial después de 3 segundos
+    Timer(const Duration(seconds: 3), () {
+      if (mounted) {
+        _showRandomMessage();
+      }
+    });
+  }
+
+  void _showRandomMessage() {
+    if (mounted) {
+      setState(() {
+        _currentMessage = MotivationalService.getRandomMessage();
+        _showMotivationalMessage = true;
+      });
+    }
+  }
+
+  void _hideMotivationalMessage() {
+    if (mounted) {
+      setState(() {
+        _showMotivationalMessage = false;
+        _currentMessage = null;
+      });
+    }
   }
 
   void agregarAlCarrito(Pin pin) {
@@ -309,10 +358,31 @@ class _FairScreenState extends State<FairScreen> {
                 child: SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
-                    onPressed: () async {
-                      await generarExcelInventario(_productos, gananciaTotal, widget.summary);
-                      mostrarSnackBar(context, 'Reporte de feria generado', icon: Icons.file_download, color: Colors.green);
-                    },
+                      onPressed: () async {
+                        await generarExcelInventario(_productos, gananciaTotal, widget.summary);
+                        
+                        // Cancelar temporalmente el timer de mensajes aleatorios
+                        _motivationalTimer?.cancel();
+                        
+                        // Asegurar que el mensaje anterior se oculte antes de mostrar el nuevo
+                        if (_showMotivationalMessage) {
+                          _hideMotivationalMessage();
+                        }
+                        
+                        // Mostrar mensaje motivador especial para venta exitosa
+                        setState(() {
+                          _currentMessage = MotivationalService.getSuccessMessage();
+                          _showMotivationalMessage = true;
+                        });
+                        mostrarSnackBar(context, 'Reporte de feria generado', icon: Icons.file_download, color: Colors.green);
+                        
+                        // Reiniciar el timer de mensajes aleatorios después de un delay
+                        Timer(const Duration(seconds: 6), () {
+                          if (mounted) {
+                            _startMotivationalMessages();
+                          }
+                        });
+                      },
                     icon: const Icon(Icons.file_download, size: 28),
                     label: const Text('Finalizar feria y exportar reporte'),
                     style: ElevatedButton.styleFrom(
@@ -335,6 +405,15 @@ class _FairScreenState extends State<FairScreen> {
               ),
             ],
           ),
+          // Personaje motivador - debe estar al final para aparecer por encima
+          if (_showMotivationalMessage && _currentMessage != null)
+            CuteFrogMessageWidget(
+              message: _currentMessage!['message']!,
+              imagePath: _currentMessage!['image']!,
+              character: _currentMessage!['character'],
+              duration: const Duration(seconds: 4),
+              onComplete: _hideMotivationalMessage,
+            ),
         ],
       ),
     ),
