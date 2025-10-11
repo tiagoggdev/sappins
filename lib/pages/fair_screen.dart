@@ -51,8 +51,8 @@ class _FairScreenState extends State<FairScreen> {
       }
     });
     
-    // Mostrar mensaje inicial después de 3 segundos
-    Timer(const Duration(seconds: 3), () {
+    // Mostrar mensaje inicial después de 3 minutos
+    Timer(const Duration(minutes: 3), () {
       if (mounted) {
         _showRandomMessage();
       }
@@ -344,7 +344,10 @@ class _FairScreenState extends State<FairScreen> {
             children: [
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.all(16.0),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: MediaQuery.of(context).size.width * 0.04,
+                    vertical: MediaQuery.of(context).size.height * 0.01,
+                  ),
                   child: FairSetViewWidget(
                     productos: _productos,
                     carritoCount: carrito.values.fold(0, (a, b) => a + b),
@@ -353,11 +356,15 @@ class _FairScreenState extends State<FairScreen> {
                   ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
+              SafeArea(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: MediaQuery.of(context).size.width * 0.06,
+                    vertical: MediaQuery.of(context).size.height * 0.01,
+                  ),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
                       onPressed: () async {
                         await generarExcelInventario(_productos, gananciaTotal, widget.summary);
                         
@@ -383,15 +390,24 @@ class _FairScreenState extends State<FairScreen> {
                           }
                         });
                       },
-                    icon: const Icon(Icons.file_download, size: 28),
+                    icon: Icon(
+                      Icons.file_download, 
+                      size: MediaQuery.of(context).size.width * 0.07,
+                    ),
                     label: const Text('Finalizar feria y exportar reporte'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
                       foregroundColor: theme.colorScheme.primary,
                       elevation: 12,
                       shadowColor: theme.colorScheme.primary.withOpacity(0.18),
-                      padding: const EdgeInsets.symmetric(vertical: 18),
-                      textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                      padding: EdgeInsets.symmetric(
+                        vertical: MediaQuery.of(context).size.height * 0.02,
+                        horizontal: MediaQuery.of(context).size.width * 0.04,
+                      ),
+                      textStyle: TextStyle(
+                        fontSize: MediaQuery.of(context).size.width * 0.04,
+                        fontWeight: FontWeight.bold,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(18),
                       ),
@@ -401,6 +417,7 @@ class _FairScreenState extends State<FairScreen> {
                       ),
                     ),
                   ),
+                ),
                 ),
               ),
             ],

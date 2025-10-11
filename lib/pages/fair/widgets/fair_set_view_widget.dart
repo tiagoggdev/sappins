@@ -100,21 +100,28 @@ class _FairSetViewWidgetState extends State<FairSetViewWidget> {
     final theme = Theme.of(context);
 
     Widget carritoIcono = Positioned(
-      top: 12,
-      right: 12,
+      top: MediaQuery.of(context).size.height * 0.015,
+      right: MediaQuery.of(context).size.width * 0.03,
       child: GestureDetector(
         onTap: widget.onMostrarCarrito,
         child: Stack(
           alignment: Alignment.topRight,
           children: [
-            const Icon(Icons.shopping_cart, size: 32, color: Colors.deepPurple),
+            Icon(
+              Icons.shopping_cart, 
+              size: MediaQuery.of(context).size.width * 0.08, 
+              color: Colors.deepPurple,
+            ),
             if (widget.carritoCount > 0)
               CircleAvatar(
-                radius: 10,
+                radius: MediaQuery.of(context).size.width * 0.025,
                 backgroundColor: Colors.red,
                 child: Text(
                   widget.carritoCount.toString(),
-                  style: const TextStyle(fontSize: 12, color: Colors.white),
+                  style: TextStyle(
+                    fontSize: MediaQuery.of(context).size.width * 0.03, 
+                    color: Colors.white,
+                  ),
                 ),
               ),
           ],
@@ -127,11 +134,11 @@ class _FairSetViewWidgetState extends State<FairSetViewWidget> {
       return Stack(
         children: [
           GridView.builder(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              childAspectRatio: 1.6,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: MediaQuery.of(context).size.width > 600 ? 3 : 2,
+              childAspectRatio: MediaQuery.of(context).size.width > 600 ? 1.4 : 1.6,
+              crossAxisSpacing: MediaQuery.of(context).size.width * 0.03,
+              mainAxisSpacing: MediaQuery.of(context).size.height * 0.015,
             ),
             itemCount: categorias.length,
             itemBuilder: (context, i) {
@@ -144,28 +151,31 @@ class _FairSetViewWidgetState extends State<FairSetViewWidget> {
                   elevation: 2,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10.0, horizontal: 8.0),
+                    padding: EdgeInsets.symmetric(
+                      vertical: MediaQuery.of(context).size.height * 0.012,
+                      horizontal: MediaQuery.of(context).size.width * 0.02,
+                    ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         if (imagePath != null)
                           Image.asset(
                             imagePath,
-                            height: 40,
+                            height: MediaQuery.of(context).size.height * 0.05,
                             fit: BoxFit.contain,
                           )
                         else
                           Icon(
                             iconoPorCategoria(cat),
-                            size: 32,
+                            size: MediaQuery.of(context).size.width * 0.08,
                             color: theme.colorScheme.primary,
                           ),
-                        const SizedBox(height: 8),
+                        SizedBox(height: MediaQuery.of(context).size.height * 0.01),
                         Text(
                           cat,
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
-                            fontSize: 15,
+                            fontSize: MediaQuery.of(context).size.width * 0.035,
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -201,11 +211,11 @@ class _FairSetViewWidgetState extends State<FairSetViewWidget> {
               const SizedBox(height: 8),
               Expanded(
                 child: GridView.builder(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    childAspectRatio: 1.3,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: MediaQuery.of(context).size.width > 600 ? 3 : 2,
+                    childAspectRatio: MediaQuery.of(context).size.width > 600 ? 1.1 : 1.3,
+                    crossAxisSpacing: MediaQuery.of(context).size.width * 0.03,
+                    mainAxisSpacing: MediaQuery.of(context).size.height * 0.015,
                   ),
                   itemCount: productosFiltrados.length,
                   itemBuilder: (context, i) {
@@ -216,7 +226,10 @@ class _FairSetViewWidgetState extends State<FairSetViewWidget> {
                       color: Colors.white,
                       shadowColor: theme.colorScheme.primary.withOpacity(0.10),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+                        padding: EdgeInsets.symmetric(
+                          vertical: MediaQuery.of(context).size.height * 0.015,
+                          horizontal: MediaQuery.of(context).size.width * 0.025,
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -225,12 +238,12 @@ class _FairSetViewWidgetState extends State<FairSetViewWidget> {
                               pin.pin,
                               style: theme.textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.bold,
-                                fontSize: 16,
+                                fontSize: MediaQuery.of(context).size.width * 0.04,
                               ),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(height: 6),
+                            SizedBox(height: MediaQuery.of(context).size.height * 0.007),
                             // Precio y stock
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -240,18 +253,23 @@ class _FairSetViewWidgetState extends State<FairSetViewWidget> {
                                   style: theme.textTheme.bodyLarge?.copyWith(
                                     color: theme.colorScheme.primary,
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 15,
+                                    fontSize: MediaQuery.of(context).size.width * 0.035,
                                   ),
                                 ),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: MediaQuery.of(context).size.width * 0.02,
+                                    vertical: MediaQuery.of(context).size.height * 0.002,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: Colors.grey.shade200,
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Text(
                                     'Stock: ${pin.stock}',
-                                    style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      fontSize: MediaQuery.of(context).size.width * 0.03,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -265,9 +283,16 @@ class _FairSetViewWidgetState extends State<FairSetViewWidget> {
                                 style: ElevatedButton.styleFrom(
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                   backgroundColor: theme.colorScheme.primary,
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: MediaQuery.of(context).size.width * 0.03,
+                                    vertical: MediaQuery.of(context).size.height * 0.007,
+                                  ),
                                 ),
-                                child: const Icon(Icons.add_shopping_cart, color: Colors.white, size: 20),
+                                child: Icon(
+                                  Icons.add_shopping_cart, 
+                                  color: Colors.white, 
+                                  size: MediaQuery.of(context).size.width * 0.05,
+                                ),
                               ),
                             ),
                           ],

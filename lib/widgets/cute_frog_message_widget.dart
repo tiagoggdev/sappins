@@ -127,18 +127,18 @@ class _CuteFrogMessageWidgetState extends State<CuteFrogMessageWidget>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: Listenable.merge([_fadeAnimation, _scaleAnimation, _slideAnimation, _bounceAnimation]),
-      builder: (context, child) {
-        return FadeTransition(
-          opacity: _fadeAnimation,
-          child: SlideTransition(
-            position: _slideAnimation,
-            child: ScaleTransition(
-              scale: _scaleAnimation,
-              child: Positioned(
-                right: 16,
-                top: MediaQuery.of(context).size.height * 0.25,
+    return Positioned(
+      left: 16,
+      top: 16,
+      child: AnimatedBuilder(
+        animation: Listenable.merge([_fadeAnimation, _scaleAnimation, _slideAnimation, _bounceAnimation]),
+        builder: (context, child) {
+          return FadeTransition(
+            opacity: _fadeAnimation,
+            child: SlideTransition(
+              position: _slideAnimation,
+              child: ScaleTransition(
+                scale: _scaleAnimation,
                 child: Container(
                   constraints: BoxConstraints(
                     maxWidth: MediaQuery.of(context).size.width * 0.6,
@@ -214,9 +214,9 @@ class _CuteFrogMessageWidgetState extends State<CuteFrogMessageWidget>
                 ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }
