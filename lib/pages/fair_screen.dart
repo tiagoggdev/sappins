@@ -1,6 +1,5 @@
 // lib/pages/fair_screen.dart
 import 'package:flutter/material.dart';
-import 'package:pines_inventory/constants/app_images.dart';
 import 'package:pines_inventory/models/inventory_summary.dart';
 import 'package:pines_inventory/models/pin.dart';
 import 'package:pines_inventory/helpers/excel_service.dart';
@@ -88,7 +87,6 @@ class _FairScreenState extends State<FairScreen> {
       context: context,
       isScrollControlled: true, // Permite que el modal use más espacio
       builder: (context) {
-        double customDiscount = 0.0;
         return StatefulBuilder(
           builder: (context, setModalState) {
             return Padding(
@@ -232,13 +230,52 @@ class _FairScreenState extends State<FairScreen> {
     );
   }
 
+  Future<bool> _onWillPop() async {
+    // Si no hay progreso (carrito vacío y no hay ganancia), permitir salir sin confirmación
+    if (carrito.isEmpty && gananciaTotal == 0.0) {
+      return true;
+    }
+    
+    // Si hay progreso, mostrar diálogo de confirmación
+    return await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('¿Estás segura de ir atrás?'),
+        content: const Text('Perderás todo el progreso de la feria. ¿Deseas continuar?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: Colors.red,
+            ),
+            child: const Text('Sí, salir'),
+          ),
+        ],
+      ),
+    ) ?? false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return AppScaffold(
-      title: 'Selecciona y Vende',
-      body: Stack(
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (didPop) async {
+        if (!didPop) {
+          final shouldPop = await _onWillPop();
+          if (shouldPop && context.mounted) {
+            Navigator.of(context).pop();
+          }
+        }
+      },
+      child: AppScaffold(
+        title: 'Selecciona y Vende',
+        body: Stack(
         children: [
           // Fondo degradado suave
           Container(
@@ -300,6 +337,7 @@ class _FairScreenState extends State<FairScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 }
