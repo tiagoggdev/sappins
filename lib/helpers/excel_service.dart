@@ -1,7 +1,5 @@
 import 'dart:io';
 import 'package:excel/excel.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:permission_handler/permission_handler.dart';
 import 'package:pines_inventory/models/inventory_summary.dart';
 import 'package:pines_inventory/models/pin.dart';
@@ -142,6 +140,39 @@ Future<void> generarExcelInventario(List<Pin> productos, double gananciaTotal, I
   final filaGanancia = productos.length + 3;
   sheet.cell(CellIndex.indexByString('C$filaGanancia')).value = TextCellValue('Ganancia total:');
   sheet.cell(CellIndex.indexByString('D$filaGanancia')).value = DoubleCellValue(gananciaTotal);
+
+  // Resumen de ventas por descuento
+  final filaInicioDescuentos = productos.length + 5;
+  sheet.cell(CellIndex.indexByString('C$filaInicioDescuentos')).value = TextCellValue('RESUMEN DE VENTAS POR DESCUENTO:');
+  sheet.cell(CellIndex.indexByString('C$filaInicioDescuentos')).cellStyle = CellStyle(
+    bold: true,
+    fontFamily: getFontFamily(FontFamily.Calibri),
+  );
+
+  // Calcular totales por descuento
+  final totalesPorDescuento = <double, int>{};
+  for (var descuento in descuentos) {
+    totalesPorDescuento[descuento] = 0;
+  }
+
+  // Sumar todas las ventas por descuento
+  for (var producto in productos) {
+    for (var descuento in descuentos) {
+      final cantidadVendida = producto.soldByDiscount[descuento] ?? 0;
+      totalesPorDescuento[descuento] = (totalesPorDescuento[descuento] ?? 0) + cantidadVendida;
+    }
+  }
+
+  // Mostrar totales por descuento
+  int filaActual = filaInicioDescuentos + 1;
+  for (var descuento in descuentos) {
+    final totalVendido = totalesPorDescuento[descuento] ?? 0;
+    if (totalVendido > 0) {
+      sheet.cell(CellIndex.indexByString('C$filaActual')).value = TextCellValue('Pines vendidos al ${(descuento * 100).toInt()}%:');
+      sheet.cell(CellIndex.indexByString('D$filaActual')).value = IntCellValue(totalVendido);
+      filaActual++;
+    }
+  }
 
   // Guardar archivo (igual que antes)
   final status = await Permission.manageExternalStorage.request();
