@@ -80,6 +80,24 @@ class _ImportInventoryPageState extends State<ImportInventoryPage> {
                 ),
               ),
               const SizedBox(height: 32),
+              Text(
+                "Hola, Aliss",
+                style: TextStyle(
+                  fontSize: 18, 
+                  fontWeight: FontWeight.bold, 
+                  color: const Color.fromARGB(255, 255, 255, 255),
+                  letterSpacing: 1.5,
+                  fontStyle: FontStyle.normal,
+                  shadows: [
+                    Shadow(
+                      blurRadius: 6,
+                      color: Colors.black26,
+                      offset: Offset(2, 2),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 5),
               // Mensaje con glassmorphism
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),

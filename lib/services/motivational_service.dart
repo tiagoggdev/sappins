@@ -19,17 +19,17 @@ class MotivationalService {
     },
     {
       'image': 'assets/sapins-feliz.png',
-      'message': 'Sos la mejor',
+      'message': 'VAMOS ALISS!',
       'character': 'Sapito'
     },
     {
       'image': 'assets/sapins-inlove.png',
-      'message': 'Sos la cibersegura emprendedora más hermosa',
+      'message': 'Sos la cibersegura emprendedora más hermosa! <3',
       'character': 'Sapito'
     },
     {
       'image': 'assets/sapins-sacalengua.png',
-      'message': 'SOS LA MEJOR',
+      'message': 'SOS LA MEJOR!!',
       'character': 'Sapito'
     },
     {
